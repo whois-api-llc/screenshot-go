@@ -3,6 +3,8 @@ package screenshotapi
 import (
 	"net/url"
 	"reflect"
+	"sort"
+	"strings"
 	"testing"
 )
 
@@ -338,12 +340,6 @@ func TestOptions(t *testing.T) {
 			want:   "cookies=name1%3Dvalue1",
 		},
 		{
-			name:   "Cookies2",
-			values: url.Values{},
-			option: OptionCookies(Cookies{"name1": "value1", "name2": "value2"}),
-			want:   "cookies=name1%3Dvalue1%3Bname2%3Dvalue2",
-		},
-		{
 			name:   "Cookies3",
 			values: url.Values{},
 			option: OptionCookies(Cookies{}),
@@ -409,5 +405,18 @@ func TestOptions(t *testing.T) {
 				t.Errorf("Option() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// TestOptionCookiesOrder tests two cookies: they come out of a map, so in any order.
+func TestOptionCookiesOrder(t *testing.T) {
+	values := url.Values{}
+	if err := OptionCookies(Cookies{"name1": "value1", "name2": "value2"})(values); err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Split(values.Get("cookies"), ";")
+	sort.Strings(got)
+	if want := []string{"name1=value1", "name2=value2"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("cookies = %q, want %q", got, want)
 	}
 }
